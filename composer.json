@@ -20,7 +20,7 @@
     }
   ],
   "require": {
-    "php": "^8.2",
+    "php": "^8.3",
     "ext-json": "*",
     "ext-mbstring": "*",
     "monolog/monolog": "^3.0",
@@ -35,7 +35,7 @@
     "phpunit/phpunit": "^9.0",
     "dg/bypass-finals": "^1.1",
     "phpstan/phpstan": "^0.12",
-    "pccomponentes/coding-standard": "^1.0"
+    "pccomponentes/coding-standard": "^3.3.5"
   },
   "autoload": {
     "psr-4": {
