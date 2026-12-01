@@ -21,23 +21,16 @@ final class DomainTraceMiddlewareTest extends TestCase
         $correlationId = "correlation_id_value";
         $replyTo = "reply_to_value";
 
-        $messageTrackerMock = $this->createMock(Tracker::class);
-        $messageTrackerMock
-            ->expects($this->once())
-            ->method('correlationId')
-            ->willReturn($correlationId);
-
-        $messageTrackerMock
-            ->expects($this->once())
-            ->method('replyTo')
-            ->willReturn($replyTo);
+        $tracker = new Tracker();
+        $tracker->assignCorrelationId($correlationId);
+        $tracker->assignReplyTo($replyTo);
 
         $guzzleMockHandler = new MockHandler([
             new Response(202, [], 'Hello, World'),
         ]);
 
         $handleStack = HandlerStack::create($guzzleMockHandler);
-        $handleStack->push(DomainTraceMiddleware::trace($messageTrackerMock));
+        $handleStack->push(DomainTraceMiddleware::trace($tracker));
         $handleStack->push($history);
 
         $client = new Client(['handler' => $handleStack]);

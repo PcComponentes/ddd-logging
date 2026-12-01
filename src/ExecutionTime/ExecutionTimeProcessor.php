@@ -10,11 +10,8 @@ use Symfony\Component\Stopwatch\Stopwatch;
 
 final class ExecutionTimeProcessor implements ProcessorInterface
 {
-    private Stopwatch $stopwatch;
-
-    public function __construct(Stopwatch $stopwatch)
+    public function __construct(private Stopwatch $stopwatch)
     {
-        $this->stopwatch = $stopwatch;
     }
 
     public function __invoke(LogRecord $record): LogRecord
@@ -44,7 +41,7 @@ final class ExecutionTimeProcessor implements ProcessorInterface
             );
 
             $duration = $event->getDuration();
-        } catch (\LogicException $exception) {
+        } catch (\LogicException) {
         }
 
         return \round(

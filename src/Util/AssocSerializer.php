@@ -28,7 +28,7 @@ final class AssocSerializer
     private static function throwable(\Throwable $throwable): array
     {
         return [
-            'class' => \get_class($throwable),
+            'class' => $throwable::class,
             'message' => $throwable->getMessage(),
             'code' => (string)$throwable->getCode(),
             'file' => $throwable->getFile(),
@@ -52,7 +52,7 @@ final class AssocSerializer
                 $step['file'] ?? '',
                 $step['line'] ?? '',
                 $step['type'] ?? '',
-                $step['function'] ?? '',
+                $step['function'],
             );
         }
 

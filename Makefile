@@ -1,9 +1,11 @@
-export UID := $(shell id -u)
-export GID := $(shell id -g)
+UID := $(shell id -u)
+GID := $(shell id -g)
 
 DOCKER_PHP_SERVICE=php
 
-start: erase cache-folders build composer-install bash
+.PHONY: start erase build composer-install bash logs composer-show tests check
+
+start: erase build composer-install bash
 
 erase:
 		docker compose down -v
@@ -12,11 +14,8 @@ build:
 		docker compose build && \
 		docker compose pull
 
-cache-folders:
-		mkdir -p ~/.composer && chown ${UID}:${GID} ~/.composer
-
 composer-install:
-		docker compose run --rm -u ${UID}:${GID} ${DOCKER_PHP_SERVICE} composer install
+		docker compose run --rm -u ${UID}:${GID} -e COMPOSER_CACHE_DIR=/tmp/composer-cache ${DOCKER_PHP_SERVICE} composer install
 
 bash:
 		docker compose run --rm -u ${UID}:${GID} ${DOCKER_PHP_SERVICE} sh
@@ -27,6 +26,8 @@ logs:
 composer-show:
 		docker compose run --rm -u ${UID}:${GID} ${DOCKER_PHP_SERVICE} composer show
 
-.PHONY: tests
 tests:
 		docker compose run --rm -u ${UID}:${GID} ${DOCKER_PHP_SERVICE} phpunit
+
+grumphp:
+		docker compose run --rm -u ${UID}:${GID} ${DOCKER_PHP_SERVICE} vendor/bin/grumphp run

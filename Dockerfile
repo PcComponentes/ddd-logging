@@ -1,20 +1,20 @@
-FROM php:8.2-cli-alpine3.21
+FROM php:8.4-cli-alpine3.23
 
 RUN apk add --no-cache \
         libzip-dev \
+        git \
         openssl-dev && \
     docker-php-ext-install -j$(nproc) \
-        zip \
-        bcmath
+        zip
 
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin/ --filename=composer
+COPY --from=composer/composer:2-bin /composer /usr/bin/composer
 
-RUN apk add --no-cache --virtual .phpize_deps $PHPIZE_DEPS \
-  && apk add linux-headers \
-  && pecl install xdebug-3.4.5  \
-  && docker-php-ext-enable xdebug \
-  && apk del linux-headers ${PHPIZE_DEPS}
+RUN apk add --no-cache --virtual .phpize_deps $PHPIZE_DEPS linux-headers \
+    && pecl install xdebug-3.4.7 \
+    && docker-php-ext-enable xdebug \
+    && rm -rf /tmp/pear \
+    && apk del .phpize_deps
 
-ENV PATH /var/app/bin:/var/app/vendor/bin:$PATH
+ENV PATH=/var/app/bin:/var/app/vendor/bin:$PATH
 
 WORKDIR /var/app

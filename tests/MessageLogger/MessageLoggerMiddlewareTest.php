@@ -4,56 +4,42 @@ declare(strict_types=1);
 namespace PcComponentes\DddLogging\Tests\MessageLogger;
 
 use PcComponentes\Ddd\Domain\Model\ValueObject\Uuid;
-use PcComponentes\Ddd\Util\Message\SimpleMessage;
 use PcComponentes\DddLogging\MessageLogger\Action;
 use PcComponentes\DddLogging\MessageLogger\MessageLoggerMiddleware;
+use PcComponentes\DddLogging\Tests\Context\SimpleMessageMock;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
-use Symfony\Component\Messenger\Middleware\StackInterface;
+use Symfony\Component\Messenger\Middleware\StackMiddleware;
 
 final class MessageLoggerMiddlewareTest extends TestCase
 {
-    private MockObject $loggerMock;
-    private MockObject $actionMock;
-    private MockObject $envelopeMock;
-    private MockObject $stackMock;
-    private MockObject $messageIdMock;
-    private MockObject $middlewareMock;
+    private LoggerInterface&MockObject $loggerMock;
+    private Action&MockObject $actionMock;
+    private Envelope $envelope;
+    private StackMiddleware $stack;
+    private MiddlewareInterface&MockObject $middlewareMock;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
-        parent::setUp();
+        $messageId = Uuid::from('e62d7245-57b3-4842-9c7f-f7a89a439450');
         $this->loggerMock = $this->createMock(LoggerInterface::class);
         $this->actionMock = $this->createMock(Action::class);
-        $this->envelopeMock = $this->createMock(Envelope::class);
-        $this->stackMock = $this->createMock(StackInterface::class);
-        $this->messageIdMock = $this->createMock(Uuid::class);
+        $this->envelope = new Envelope(SimpleMessageMock::fromPayload($messageId, []));
         $this->middlewareMock = $this->createMock(MiddlewareInterface::class);
+        $this->stack = new StackMiddleware($this->middlewareMock);
     }
 
-    public function testShouldLoggedErrorWhenThrowsException()
+    public function testShouldLoggedErrorWhenThrowsException(): void
     {
+        $exception = new \RuntimeException('Middleware failed');
         $this->middlewareMock
             ->expects($this->once())
             ->method('handle')
-            ->with($this->envelopeMock, $this->stackMock)
-            ->willThrowException(new \Exception(""));
-
-        $this->envelopeMock
-            ->expects($this->once())
-            ->method('getMessage')
-            ->willReturn(SimpleMessageMock::fromPayload(
-                $this->messageIdMock,
-                []
-            ));
-
-        $this->stackMock
-            ->expects($this->once())
-            ->method('next')
-            ->willReturn($this->middlewareMock);
+            ->with($this->envelope, $this->stack)
+            ->willThrowException($exception);
 
         $this->actionMock
             ->expects($this->once())
@@ -62,32 +48,25 @@ final class MessageLoggerMiddlewareTest extends TestCase
 
         $this->loggerMock
             ->expects($this->once())
-            ->method('error');
+            ->method('error')
+            ->with('Error message "message_name"', [
+                'message' => $this->envelope->getMessage(),
+                'retry_count' => 0,
+                'exception' => $exception,
+            ]);
 
-        $this->expectException(\Throwable::class);
+        $this->expectExceptionObject($exception);
         (new MessageLoggerMiddleware($this->loggerMock, $this->actionMock))
-            ->handle($this->envelopeMock, $this->stackMock);
+            ->handle($this->envelope, $this->stack);
     }
 
-    public function testShouldLoggedInfo()
+    public function testShouldLoggedInfo(): void
     {
         $this->middlewareMock
             ->expects($this->once())
             ->method('handle')
-            ->with($this->envelopeMock, $this->stackMock);
-
-        $this->envelopeMock
-            ->expects($this->once())
-            ->method('getMessage')
-            ->willReturn(SimpleMessageMock::fromPayload(
-                $this->messageIdMock,
-                []
-            ));
-
-        $this->stackMock
-            ->expects($this->once())
-            ->method('next')
-            ->willReturn($this->middlewareMock);
+            ->with($this->envelope, $this->stack)
+            ->willReturn($this->envelope);
 
         $this->actionMock
             ->expects($this->once())
@@ -96,32 +75,15 @@ final class MessageLoggerMiddlewareTest extends TestCase
 
         $this->loggerMock
             ->expects($this->once())
-            ->method('info');
+            ->method('info')
+            ->with('Info message "message_name"', [
+                'message' => $this->envelope->getMessage(),
+                'retry_count' => 0,
+            ]);
 
-        (new MessageLoggerMiddleware($this->loggerMock, $this->actionMock))
-            ->handle($this->envelopeMock, $this->stackMock);
-    }
-}
+        $result = (new MessageLoggerMiddleware($this->loggerMock, $this->actionMock))
+            ->handle($this->envelope, $this->stack);
 
-class SimpleMessageMock extends SimpleMessage
-{
-    public static function messageName(): string
-    {
-        return 'message_name';
-    }
-
-    public static function messageVersion(): string
-    {
-        return 'message_version';
-    }
-
-    public static function messageType(): string
-    {
-        return 'message_type';
-    }
-
-    protected function assertPayload(): void
-    {
-        // TODO: Implement assertPayload() method.
+        $this->assertSame($this->envelope, $result);
     }
 }

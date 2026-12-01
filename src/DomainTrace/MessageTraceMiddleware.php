@@ -10,11 +10,8 @@ use Symfony\Component\Messenger\Middleware\StackInterface;
 
 final class MessageTraceMiddleware implements MiddlewareInterface
 {
-    private Tracker $tracker;
-
-    public function __construct(Tracker $tracker)
+    public function __construct(private Tracker $tracker)
     {
-        $this->tracker = $tracker;
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope

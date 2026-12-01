@@ -10,7 +10,7 @@ use PcComponentes\Ddd\Domain\Model\ValueObject\DateTimeValueObject;
 
 final class OccurredOnProcessor implements ProcessorInterface
 {
-    private const TIME_FORMAT = 'Y-m-d\TH:i:s.uP';
+    private const string TIME_FORMAT = 'Y-m-d\TH:i:s.uP';
 
     public function __invoke(LogRecord $record): LogRecord
     {

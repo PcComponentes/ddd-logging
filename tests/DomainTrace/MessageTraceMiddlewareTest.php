@@ -1,120 +1,53 @@
 <?php
 declare(strict_types=1);
 
-namespace PcComponentes\DddLogging\Tests\CorrelationId;
+namespace PcComponentes\DddLogging\Tests\DomainTrace;
 
 use PcComponentes\Ddd\Domain\Model\ValueObject\Uuid;
-use PcComponentes\Ddd\Util\Message\Message;
 use PcComponentes\DddLogging\DomainTrace\MessageTraceMiddleware;
 use PcComponentes\DddLogging\DomainTrace\Tracker;
-use PHPUnit\Framework\MockObject\MockObject;
+use PcComponentes\DddLogging\Tests\Context\SimpleMessageMock;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
-use Symfony\Component\Messenger\Middleware\StackInterface;
+use Symfony\Component\Messenger\Middleware\StackMiddleware;
 
 final class MessageTraceMiddlewareTest extends TestCase
 {
-    private MockObject $mockEnvelope;
-    private MockObject $mockStack;
-    private MockObject $mockTracker;
-
-    public function setUp(): void
+    public function testShouldRejectNonDddMessage(): void
     {
-        parent::setUp();
-        $this->mockEnvelope = $this->createMock(Envelope::class);
-        $this->mockStack = $this->createMock(StackInterface::class);
-        $this->mockTracker = $this->createMock(Tracker::class);
-    }
-
-    public function testShouldFailNonExistingEnvelopeMessage()
-    {
-        $this->mockEnvelope
-            ->expects($this->once())
-            ->method('getMessage')
-            ->willReturn(new \stdClass());
-
         $this->expectException(\TypeError::class);
 
-        (new MessageTraceMiddleware($this->mockTracker))
-            ->handle(
-                $this->mockEnvelope,
-                $this->mockStack
-            );
+        (new MessageTraceMiddleware(new Tracker()))
+            ->handle(new Envelope(new \stdClass()), new StackMiddleware());
     }
 
-    public function testShouldAssignFirstTimeCorrelationId()
+    public function testShouldAssignReplyTo(): void
     {
-        $toStringUuid = 'e62d7245-57b3-4842-9c7f-f7a89a439450';
-        $mockMessageId = $this->createMock(Uuid::class);
-        $mockMessageId
-            ->expects($this->exactly(1))
-            ->method('value')
-            ->willReturn($toStringUuid);
+        $tracker = new Tracker();
+        $messageId = Uuid::from('e62d7245-57b3-4842-9c7f-f7a89a439450');
+        $envelope = new Envelope(SimpleMessageMock::fromPayload($messageId, []));
 
-        $mockMessage = $this->createMock(Message::class);
-        $mockMessage
-            ->expects($this->exactly(1))
-            ->method('messageId')
-            ->willReturn($mockMessageId);
+        (new MessageTraceMiddleware($tracker))->handle($envelope, new StackMiddleware());
 
-        $this->mockEnvelope
-            ->expects($this->once())
-            ->method('getMessage')
-            ->willReturn($mockMessage);
-
-        $this->mockTracker
-            ->expects($this->once())
-            ->method('assignReplyTo')
-            ->with($toStringUuid);
-
-        (new MessageTraceMiddleware($this->mockTracker))
-            ->handle(
-                $this->mockEnvelope,
-                $this->mockStack
-            );
+        $this->assertSame($messageId->value(), $tracker->replyTo());
     }
 
-    public function testShouldReturnedExecutionNextMiddleware()
+    public function testShouldReturnEnvelopeFromNextMiddleware(): void
     {
-        $toStringUuid = 'e62d7245-57b3-4842-9c7f-f7a89a439450';
-        $mockMessageId = $this->createMock(Uuid::class);
-        $mockMessageId
-            ->expects($this->exactly(1))
-            ->method('value')
-            ->willReturn($toStringUuid);
-
-        $mockMessage = $this->createMock(Message::class);
-        $mockMessage
-            ->expects($this->exactly(1))
-            ->method('messageId')
-            ->willReturn($mockMessageId);
-
+        $messageId = Uuid::from('e62d7245-57b3-4842-9c7f-f7a89a439450');
+        $envelope = new Envelope(SimpleMessageMock::fromPayload($messageId, []));
+        $handledEnvelope = new Envelope($envelope->getMessage());
         $nextMiddleware = $this->createMock(MiddlewareInterface::class);
+        $stack = new StackMiddleware($nextMiddleware);
         $nextMiddleware
             ->expects($this->once())
             ->method('handle')
-            ->with($this->mockEnvelope, $this->mockStack);
+            ->with($envelope, $stack)
+            ->willReturn($handledEnvelope);
 
-        $this->mockStack
-            ->expects($this->once())
-            ->method('next')
-            ->willReturn($nextMiddleware);
+        $result = (new MessageTraceMiddleware(new Tracker()))->handle($envelope, $stack);
 
-        $this->mockEnvelope
-            ->expects($this->once())
-            ->method('getMessage')
-            ->willReturn($mockMessage);
-
-        $this->mockTracker
-            ->expects($this->once())
-            ->method('assignReplyTo')
-            ->with($toStringUuid);
-
-        (new MessageTraceMiddleware($this->mockTracker))
-            ->handle(
-                $this->mockEnvelope,
-                $this->mockStack
-            );
+        $this->assertSame($handledEnvelope, $result);
     }
 }

@@ -9,6 +9,7 @@ use PcComponentes\Ddd\Domain\Model\ValueObject\Uuid;
 use PcComponentes\Ddd\Util\Message\ValueObject\AggregateId;
 use PcComponentes\DddLogging\Context\NormalizeMessageProcessor;
 use PcComponentes\DddLogging\Tests\Mock\LogRecordMother;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class NormalizeContextProcessorTest extends TestCase
@@ -99,9 +100,7 @@ final class NormalizeContextProcessorTest extends TestCase
         $this->assertStringNotContainsString($largeString, $payload['attachment']);
     }
 
-    /**
-     * @dataProvider utf8TruncationProvider
-     */
+    #[DataProvider('utf8TruncationProvider')]
     public function testShouldTruncateLargeUtf8StringWithoutSplittingCharacters(
         string $prefix,
         string $character,
@@ -122,7 +121,7 @@ final class NormalizeContextProcessorTest extends TestCase
         );
     }
 
-    public function utf8TruncationProvider(): array
+    public static function utf8TruncationProvider(): array
     {
         return [
             'two-byte character crossing boundary' => [\str_repeat('a', 127), 'é', \str_repeat('a', 127)],

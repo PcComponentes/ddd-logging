@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace PcComponentes\DddLogging\Tests\ExceptionCatcher;
 
-use _PHPStan_b8e553790\Symfony\Component\Console\Exception\LogicException;
 use PcComponentes\DddLogging\ExceptionCatcher\TraceOfExceptionProcessor;
 use PcComponentes\DddLogging\Tests\Mock\LogRecordMother;
 use PHPUnit\Framework\TestCase;
@@ -59,7 +58,7 @@ final class TraceOfExceptionProcessorTest extends TestCase
 
     public function testShouldReturnedRecordWithThrowableStringTraceContext()
     {
-        $exception = new LogicException();
+        $exception = new \LogicException();
 
         $record = LogRecordMother::withContext([
             'exception' => $exception,
