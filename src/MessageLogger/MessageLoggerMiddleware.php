@@ -12,13 +12,8 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 
 final class MessageLoggerMiddleware implements MiddlewareInterface
 {
-    private LoggerInterface $logger;
-    private Action $action;
-
-    public function __construct(LoggerInterface $logger, Action $action)
+    public function __construct(private LoggerInterface $logger, private Action $action)
     {
-        $this->logger = $logger;
-        $this->action = $action;
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
@@ -56,8 +51,6 @@ final class MessageLoggerMiddleware implements MiddlewareInterface
     {
         $retryCountStamp = $envelope->last(RedeliveryStamp::class);
 
-        return null !== $retryCountStamp
-            ? $retryCountStamp->getRetryCount()
-            : 0;
+        return $retryCountStamp?->getRetryCount() ?? 0;
     }
 }

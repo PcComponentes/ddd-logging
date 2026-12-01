@@ -1,7 +1,5 @@
 services:
   php:
     build: .
-    user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - .:/var/app
-      - ~/.composer:/.composer

@@ -10,8 +10,8 @@ use PcComponentes\Ddd\Util\Message\Message;
 
 final class NormalizeMessageProcessor implements ProcessorInterface
 {
-    private const STRING_TRUNCATION_THRESHOLD = 16384;
-    private const STRING_PREVIEW_LENGTH = 128;
+    private const int STRING_TRUNCATION_THRESHOLD = 16384;
+    private const int STRING_PREVIEW_LENGTH = 128;
 
     public function __invoke(LogRecord $record): LogRecord
     {

@@ -16,18 +16,11 @@ final class DomainTraceProcessorTest extends TestCase
         $replyTo = "reply_to_value";
         $record = LogRecordMother::default();
 
-        $trackerMock = $this->createMock(Tracker::class);
-        $trackerMock
-            ->expects($this->once())
-            ->method('correlationId')
-            ->willReturn($correlationId);
+        $tracker = new Tracker();
+        $tracker->assignCorrelationId($correlationId);
+        $tracker->assignReplyTo($replyTo);
 
-        $trackerMock
-            ->expects($this->once())
-            ->method('replyTo')
-            ->willReturn($replyTo);
-
-        $record = (new DomainTraceProcessor($trackerMock))($record);
+        $record = (new DomainTraceProcessor($tracker))($record);
 
         $this->assertEquals($correlationId, $record['extra']['trace']['correlation_id']);
         $this->assertEquals($replyTo, $record['extra']['trace']['reply_to']);

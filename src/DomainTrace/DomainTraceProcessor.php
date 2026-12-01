@@ -10,11 +10,8 @@ use PcComponentes\Ddd\Util\Message\Message;
 
 final class DomainTraceProcessor implements ProcessorInterface
 {
-    private Tracker $tracker;
-
-    public function __construct(Tracker $tracker)
+    public function __construct(private Tracker $tracker)
     {
-        $this->tracker = $tracker;
     }
 
     public function __invoke(LogRecord $record): LogRecord

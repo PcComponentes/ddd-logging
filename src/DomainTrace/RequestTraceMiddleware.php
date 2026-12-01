@@ -13,13 +13,8 @@ use Symfony\Component\Messenger\Middleware\StackInterface;
 
 final class RequestTraceMiddleware implements MiddlewareInterface
 {
-    private RequestStack $requestStack;
-    private Tracker $tracker;
-
-    public function __construct(RequestStack $requestStack, Tracker $tracker)
+    public function __construct(private RequestStack $requestStack, private Tracker $tracker)
     {
-        $this->requestStack = $requestStack;
-        $this->tracker = $tracker;
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope

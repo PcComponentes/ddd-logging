@@ -6,6 +6,7 @@ namespace PcComponentes\DddLogging\Tests\ExecutionTime;
 use PcComponentes\Ddd\Domain\Model\ValueObject\Uuid;
 use PcComponentes\Ddd\Util\Message\Message;
 use PcComponentes\DddLogging\ExecutionTime\ExecutionTimeProcessor;
+use PcComponentes\DddLogging\Tests\Context\SimpleMessageMock;
 use PcComponentes\DddLogging\Tests\Mock\LogRecordMother;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +15,7 @@ use Symfony\Component\Stopwatch\StopwatchEvent;
 
 class ExecutionTimeProcessorTest extends TestCase
 {
-    private MockObject $stopwatchMock;
+    private Stopwatch&MockObject $stopwatchMock;
 
     public function setUp(): void
     {
@@ -25,6 +26,7 @@ class ExecutionTimeProcessorTest extends TestCase
     public function testShouldReturnedRecordWithoutMessage()
     {
         $record = LogRecordMother::default();
+        $this->stopwatchMock->expects($this->never())->method('getEvent');
 
         $result = (new ExecutionTimeProcessor($this->stopwatchMock))($record);
 
@@ -36,6 +38,7 @@ class ExecutionTimeProcessorTest extends TestCase
         $record = LogRecordMother::withContext([
             'message' => [],
         ]);
+        $this->stopwatchMock->expects($this->never())->method('getEvent');
 
         $result = (new ExecutionTimeProcessor($this->stopwatchMock))($record);
 
@@ -46,23 +49,13 @@ class ExecutionTimeProcessorTest extends TestCase
     public function testShouldReturnedRecordWithExecutionTime()
     {
         $milliseconds = 100000;
-        $messageIdMock = $this->createMock(Uuid::class);
-        $messageMock = $this->createMock(Message::class);
+        $messageId = Uuid::from('e62d7245-57b3-4842-9c7f-f7a89a439450');
         $stopwatchEventMock = $this->createMock(StopwatchEvent::class);
-
-        $messageIdMock
-            ->expects($this->once())
-            ->method('value')
-            ->willReturn('id_value');
-
-        $messageMock
-            ->expects($this->once())
-            ->method('messageId')
-            ->willReturn($messageIdMock);
 
         $this->stopwatchMock
             ->expects($this->once())
             ->method('getEvent')
+            ->with($messageId->value())
             ->willReturn($stopwatchEventMock);
 
         $stopwatchEventMock
@@ -71,7 +64,7 @@ class ExecutionTimeProcessorTest extends TestCase
             ->willReturn($milliseconds);
 
         $record = LogRecordMother::withContext([
-            'message' => $messageMock,
+            'message' => SimpleMessageMock::fromPayload($messageId, []),
         ],);
 
         $result = (new ExecutionTimeProcessor($this->stopwatchMock))($record);
@@ -82,32 +75,16 @@ class ExecutionTimeProcessorTest extends TestCase
 
     public function testShouldReturnedZeroExecutionTimeWhenLogicExceptionOccurred()
     {
-        $messageIdMock = $this->createMock(Uuid::class);
-        $messageMock = $this->createMock(Message::class);
-        $stopwatchEventMock = $this->createMock(StopwatchEvent::class);
-
-        $messageIdMock
-            ->expects($this->once())
-            ->method('value')
-            ->willReturn('id_value');
-
-        $messageMock
-            ->expects($this->once())
-            ->method('messageId')
-            ->willReturn($messageIdMock);
+        $messageId = Uuid::from('e62d7245-57b3-4842-9c7f-f7a89a439450');
 
         $this->stopwatchMock
             ->expects($this->once())
             ->method('getEvent')
-            ->willReturn($stopwatchEventMock);
-
-        $stopwatchEventMock
-            ->expects($this->once())
-            ->method('getDuration')
+            ->with($messageId->value())
             ->willThrowException(new \LogicException());
 
         $record = LogRecordMother::withContext([
-            'message' => $messageMock,
+            'message' => SimpleMessageMock::fromPayload($messageId, []),
         ],);
 
         $result = (new ExecutionTimeProcessor($this->stopwatchMock))($record);

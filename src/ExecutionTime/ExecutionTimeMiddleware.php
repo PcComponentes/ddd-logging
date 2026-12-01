@@ -11,11 +11,8 @@ use Symfony\Component\Stopwatch\Stopwatch;
 
 final class ExecutionTimeMiddleware implements MiddlewareInterface
 {
-    private Stopwatch $stopwatch;
-
-    public function __construct(Stopwatch $stopwatch)
+    public function __construct(private Stopwatch $stopwatch)
     {
-        $this->stopwatch = $stopwatch;
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
